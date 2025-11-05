@@ -9,5 +9,25 @@ When a prompt has Slack's special syntax like <@USER_ID> or <#CHANNEL_ID>, you m
 
 // OpenAI LLM client
 export const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
+  baseURL: 'https://models.github.ai/inference',
+  apiKey: process.env.GITHUB_TOKEN
 });
+
+// export async function main(client=openai) {
+
+//   // const client = new OpenAI({ baseURL: endpoint, apiKey: token });
+
+//   const response = await client.chat.completions.create({
+//     messages: [
+//         { role:"system", content: "You are a helpful assistant." },
+//         { role:"user", content: "What is the capital of France?" }
+//       ],
+//       model: process.env.GITHUB_MODEL || 'gpt-4o',
+//     });
+
+//   console.log('RESPONSE: ' + response.choices[0].message.content);
+// }
+
+// main().catch((err) => {
+//   console.error("The sample encountered an error:", err);
+// });

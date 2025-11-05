@@ -35,9 +35,12 @@ export const appMentionCallback = async ({ event, client, logger, say }) => {
     });
 
     // Send message history and newest question to LLM
-    const llmResponse = await openai.responses.create({
-      model: 'gpt-4o-mini',
-      input: `System: ${DEFAULT_SYSTEM_CONTENT}\n\nUser: ${text}`,
+    const llmResponse = await openai.chat.completions.create({
+      model: process.env.GITHUB_MODEL,
+      messages: [
+        { role: 'system', content: DEFAULT_SYSTEM_CONTENT },
+        { role: 'user', content: text }
+      ],
       stream: true,
     });
 
@@ -50,11 +53,13 @@ export const appMentionCallback = async ({ event, client, logger, say }) => {
     });
 
     for await (const chunk of llmResponse) {
-      if (chunk.type === 'response.output_text.delta') {
-        await streamer.append({
-          markdown_text: chunk.delta,
-        });
-      }
+      console.log('####################### app_mention - default response \n\n');
+      if (chunk.id !== null) {
+          const  markdown_text_data= 
+          await streamer.append({
+            markdown_text: chunk.choices[0].delta !== undefined ? chunk.choices[0].delta.content : '' 
+          });
+        }
     }
 
     await streamer.stop({ blocks: [feedbackBlock] });

@@ -25,6 +25,7 @@
     "url": "https://github.com/slack-samples/bolt-js-assistant-template/issues"
   },
   "dependencies": {
+    "@azure/identity": "^4.13.0",
     "@slack/bolt": "^4.5.0",
     "dotenv": "~17.2.3",
     "openai": "^4.104.0"

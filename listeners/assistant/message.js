@@ -90,9 +90,12 @@ export const message = async ({ client, context, logger, message, getThreadConte
       }
 
       // Send channel history and prepared request to LLM
-      const llmResponse = await openai.responses.create({
-        model: 'gpt-4o-mini',
-        input: `System: ${DEFAULT_SYSTEM_CONTENT}\n\nUser: ${llmPrompt}`,
+      const llmResponse = await openai.chat.completions.create({
+        model: process.env.GITHUB_MODEL,
+        messages: [
+          { role: 'system', content: DEFAULT_SYSTEM_CONTENT },
+          { role: 'user', content: llmPrompt }
+        ],
         stream: true,
       });
 
@@ -105,12 +108,13 @@ export const message = async ({ client, context, logger, message, getThreadConte
       });
 
       for await (const chunk of llmResponse) {
-        if (chunk.type === 'response.output_text.delta') {
+        console.log('####################### message - summarize the activity in this channel \n\n ');
+        if (chunk.id !== null) {
           await streamer.append({
-            markdown_text: chunk.delta,
+            markdown_text: chunk.choices[0].delta !== undefined ? chunk.choices[0].delta.content : '' 
           });
         }
-      }
+      } 
       await streamer.stop({ blocks: [feedbackBlock] });
       return;
     }
@@ -135,11 +139,15 @@ export const message = async ({ client, context, logger, message, getThreadConte
     const parsedThreadHistory = threadHistory.join('\n');
 
     // Send message history and newest question to LLM
-    const llmResponse = await openai.responses.create({
-      model: 'gpt-4o-mini',
-      input: `System: ${DEFAULT_SYSTEM_CONTENT}\n\n${parsedThreadHistory}\nUser: ${message.text}`,
+    const llmResponse = await openai.chat.completions.create({
+      model: process.env.GITHUB_MODEL,
+      messages: [
+        { role: 'system', content: `${DEFAULT_SYSTEM_CONTENT}\n\n${parsedThreadHistory}`},
+        { role: 'user', content: `${message.text}`}
+      ],
       stream: true,
     });
+
     const streamer = client.chatStream({
       channel: channel,
       recipient_team_id: teamId,
@@ -148,15 +156,17 @@ export const message = async ({ client, context, logger, message, getThreadConte
     });
 
     for await (const chunk of llmResponse) {
-      if (chunk.type === 'response.output_text.delta') {
-        await streamer.append({
-          markdown_text: chunk.delta,
-        });
-      }
+      if (chunk.id !== null) {
+        console.log('####################### message - default response \n');
+        console.log(markdown_text + '\n');
+          await streamer.append({
+            markdown_text: chunk.choices[0].delta !== undefined ? chunk.choices[0].delta.content : '' 
+          });
+        }
     }
     await streamer.stop({ blocks: [feedbackBlock] });
   } catch (e) {
-    logger.error(e);
+    logger.error(e.message);
 
     // Send message to advise user and clear processing status if a failure occurs
     await say({ text: `Sorry, something went wrong! ${e}` });
